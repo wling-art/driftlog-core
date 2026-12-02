@@ -1,5 +1,8 @@
 import { z } from "zod"
 
+/** 取错误信息；抛出来的不一定是 Error */
+export const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
 /** 只收 http(s) 网址 */
 const httpUrl = (error?: string) => z.url({ protocol: /^https?$/, error })
 

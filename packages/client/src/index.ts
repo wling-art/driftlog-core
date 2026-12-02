@@ -10,12 +10,22 @@ export function createClient(url: string, options: Treaty.Config = {}) {
 }
 export type Client = ReturnType<typeof createClient>
 
-/** Eden 结果：成功返回 data，失败抛错 */
+/** 接口返回的错误；status 是 HTTP 状态码 */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: unknown,
+  ) {
+    super(message)
+  }
+}
+
+/** Eden 结果：成功返回 data，失败抛 ApiError */
 export async function unwrap<T>(
   p: Promise<{ data: T; error: null } | { data: null; error: { status: unknown; value: unknown } }>,
 ) {
   const r = await p
-  if (r.error) throw Object.assign(new Error(errorMessage(r.error.value)), { status: r.error.status })
+  if (r.error) throw new ApiError(errorMessage(r.error.value), r.error.status)
   return r.data
 }
 

@@ -25,8 +25,8 @@ import {
   type SiteSettings,
 } from "@driftlog/db"
 import { renderComment, renderMarkdown } from "@driftlog/markdown"
+import { messageOf } from "@driftlog/schema"
 import { db } from "../lib/db"
-import { messageOf } from "../lib/errors"
 import { fetchLinkMeta } from "../lib/linkcard"
 import { extractFileHashes, publicFile, saveUpload, syncRefs } from "../lib/files"
 import { invalidate, redis } from "../lib/redis"
