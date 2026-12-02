@@ -1,13 +1,14 @@
 import { Meilisearch } from "meilisearch"
 import { eq } from "drizzle-orm"
 import { entries } from "@driftlog/db"
+import type { EntryType } from "@driftlog/schema"
 import { env } from "../env"
 import { db } from "./db"
 
 export const meili = new Meilisearch({ host: env.MEILI_URL, apiKey: env.MEILI_KEY })
 type Doc = {
   id: number
-  type: string
+  type: EntryType
   slug: string
   title: string
   tags: string[]
