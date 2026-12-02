@@ -31,9 +31,9 @@ curl -X POST localhost:3900/api/auth/sign-up/email -H 'content-type: application
 ## 检查
 
 ```bash
-bun run typecheck   # tsgo
+bun run typecheck   # bun check
 bun run lint        # oxlint
-bun run fmt         # oxfmt
+bun run format      # bun fmt
 bun test
 ```
 
