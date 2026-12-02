@@ -10,7 +10,10 @@ export async function cached<T>(key: string, ttl: number, fn: () => Promise<T>):
   const gen = (await redis.get(GEN)) ?? "0"
   const k = `cache:${gen}:${key}`
   const hit = await redis.get(k)
-  if (hit) return JSON.parse(hit) as T
+  if (hit) {
+    const value: T = JSON.parse(hit)
+    return value
+  }
   const value = await fn()
   if (value !== undefined && value !== null) await redis.set(k, JSON.stringify(value), "EX", ttl)
   return value

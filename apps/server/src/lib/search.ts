@@ -5,7 +5,17 @@ import { env } from "../env"
 import { db } from "./db"
 
 export const meili = new Meilisearch({ host: env.MEILI_URL, apiKey: env.MEILI_KEY })
-const index = meili.index("entries")
+type Doc = {
+  id: number
+  type: string
+  slug: string
+  title: string
+  tags: string[]
+  excerpt: string
+  text: string
+  publishedAt: number
+}
+const index = meili.index<Doc>("entries")
 
 export async function setupSearch() {
   await meili
@@ -22,7 +32,10 @@ export async function setupSearch() {
 /** 同步一篇到搜索，未发布的删掉 */
 export async function syncSearch(id: number) {
   const [e] = await db.select().from(entries).where(eq(entries.id, id))
-  if (!e?.published) return void (await index.deleteDocument(id))
+  if (!e?.published) {
+    await index.deleteDocument(id)
+    return
+  }
   await index.addDocuments([
     {
       id: e.id,
@@ -52,11 +65,11 @@ export async function search(q: string, limit = 10) {
     highlightPostTag: "\u0002",
   })
   return r.hits.map((h) => ({
-    id: h.id as number,
-    type: h.type as string,
-    slug: h.slug as string,
-    title: highlight((h._formatted?.title as string) ?? (h.title as string)),
-    snippet: highlight((h._formatted?.text as string) ?? ""),
+    id: h.id,
+    type: h.type,
+    slug: h.slug,
+    title: highlight(h._formatted?.title ?? h.title),
+    snippet: highlight(h._formatted?.text ?? ""),
   }))
 }
 

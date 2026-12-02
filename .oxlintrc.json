@@ -1,6 +1,38 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc"],
+  "options": { "typeAware": true },
   "categories": { "correctness": "error" },
-  "rules": { "no-underscore-dangle": "off" },
+  "rules": {
+    "no-underscore-dangle": "off",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/no-unsafe-type-assertion": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts"],
+      "rules": { "typescript/await-thenable": "off", "typescript/no-unsafe-type-assertion": "off" }
+    },
+    {
+      // unified 的自定义 mdast / hast 节点没有对应类型，只能用 as never 通过
+      "files": ["packages/markdown/src/**"],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off",
+        "typescript/no-unnecessary-type-assertion": "off"
+      }
+    },
+    {
+      // 一次性导入脚本，读的是旧库里没有类型的行
+      "files": ["apps/server/src/cli/import-*.ts"],
+      "rules": {
+        "typescript/no-explicit-any": "off",
+        "typescript/no-unsafe-type-assertion": "off",
+        "typescript/no-base-to-string": "off"
+      }
+    }
+  ],
   "ignorePatterns": ["dist", "packages/db/drizzle"]
 }

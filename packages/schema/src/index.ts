@@ -7,11 +7,9 @@ type NoDefault<S> = S extends z.ZodDefault<infer I> ? I : S
 /** PATCH 用：字段全部可选，去掉默认值 */
 export function patchOf<T extends Record<string, z.ZodType>>(schema: z.ZodObject<T>) {
   const shape = Object.fromEntries(
-    Object.entries(schema.shape).map(([k, v]) => [
-      k,
-      (v instanceof z.ZodDefault ? (v.unwrap() as z.ZodType) : v).optional(),
-    ]),
+    Object.entries(schema.shape).map(([k, v]) => [k, z.optional(v instanceof z.ZodDefault ? v.unwrap() : v)]),
   )
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 映射类型 TS 推不出来
   return z.object(shape) as unknown as z.ZodObject<{ [K in keyof T]: z.ZodOptional<NoDefault<T[K]>> }>
 }
 

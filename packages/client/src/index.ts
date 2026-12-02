@@ -16,7 +16,7 @@ export async function unwrap<T>(
 ) {
   const r = await p
   if (r.error) throw Object.assign(new Error(errorMessage(r.error.value)), { status: r.error.status })
-  return r.data as Exclude<T, null>
+  return r.data
 }
 
 function errorMessage(v: unknown): string {

@@ -36,7 +36,7 @@ export const env = z
     LOG_LEVEL: z.string().default("info"),
   })
   // 空值当作没填
-  .parse(Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== "")))
+  .parse(Object.fromEntries(Object.entries(Bun.env).filter(([, v]) => v !== "")))
 
 export const isProd = env.NODE_ENV === "production"
 

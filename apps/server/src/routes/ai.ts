@@ -6,10 +6,11 @@ import { aiSettingsInput, translationInput } from "@driftlog/schema"
 import { renderMarkdown } from "@driftlog/markdown"
 import { authPlugin } from "../auth"
 import { db } from "../lib/db"
+import { messageOf } from "../lib/errors"
 import { getAiSettings, testModel } from "../lib/ai"
 import { fetchLinkMeta } from "../lib/linkcard"
 import { invalidate } from "../lib/redis"
-import { enqueueTranslate, queue } from "../jobs/queue"
+import { enqueueTranslate, isJob, queue } from "../jobs/queue"
 
 /** 给前台设置页看的版本：不带 apiKey，只说有没有 */
 const publicSettings = (s: AiSettings) => ({
@@ -51,7 +52,7 @@ export const aiRoutes = new Elysia({ prefix: "/admin", tags: ["ai"] })
       try {
         return { ok: true, reply: await testModel(p, body.model) }
       } catch (e) {
-        return { ok: false, reply: (e as Error).message.slice(0, 300) }
+        return { ok: false, reply: messageOf(e).slice(0, 300) }
       }
     },
     { body: z.object({ providerId: z.string(), model: z.string() }) },
@@ -88,8 +89,8 @@ export const aiRoutes = new Elysia({ prefix: "/admin", tags: ["ai"] })
     const state: Record<string, { state: "waiting" | "active" | "failed"; error?: string }> = {}
     const mark = (jobs: typeof waiting, s: "waiting" | "active" | "failed") => {
       for (const j of jobs) {
-        if (j.name !== "translate") continue
-        const d = j.data as { id: number; lang: string }
+        if (!isJob(j, "translate")) continue
+        const d = j.data
         state[`${d.id}:${d.lang}`] = s === "failed" ? { state: s, error: j.failedReason } : { state: s }
       }
     }

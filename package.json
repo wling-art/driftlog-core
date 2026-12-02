@@ -12,16 +12,16 @@
       "elysia": "^1.4.30",
       "@elysiajs/eden": "^1.4.9",
       "drizzle-orm": "^0.45.3",
-      "@types/bun": "latest",
-      "@typescript/native-preview": "7.0.0-dev.20260707.2"
+      "@types/bun": "latest"
     }
   },
   "type": "module",
   "scripts": {
     "dev": "bun --filter @driftlog/server dev",
-    "typecheck": "tsgo --noEmit -p .",
+    "typecheck": "bun check",
     "lint": "oxlint",
-    "fmt": "oxfmt",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
     "test": "bun test",
     "db:generate": "bun --filter @driftlog/db generate",
     "db:migrate": "bun --filter @driftlog/db migrate",
@@ -29,8 +29,8 @@
   },
   "devDependencies": {
     "@types/bun": "catalog:",
-    "@typescript/native-preview": "catalog:",
-    "oxfmt": "^0.70.0",
-    "oxlint": "^1.85.0"
+    "lefthook": "^2.2.4",
+    "oxlint": "^1.85.0",
+    "oxlint-tsgolint": "^7.0.2009"
   }
 }

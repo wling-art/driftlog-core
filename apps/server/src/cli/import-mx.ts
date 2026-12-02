@@ -26,6 +26,7 @@ import {
 } from "@driftlog/db"
 import { renderComment, renderMarkdown } from "@driftlog/markdown"
 import { db } from "../lib/db"
+import { messageOf } from "../lib/errors"
 import { fetchLinkMeta } from "../lib/linkcard"
 import { extractFileHashes, publicFile, saveUpload, syncRefs } from "../lib/files"
 import { invalidate, redis } from "../lib/redis"
@@ -59,7 +60,7 @@ async function moveFile(url: string, kind: string, name: string) {
         await saveUpload(new File([await file.bytes()], name, { type: file.type.split(";")[0] })),
       ).url
     } catch (e) {
-      console.warn(`  ! ${name} 没存上：${(e as Error).message}`)
+      console.warn(`  ! ${name} 没存上：${messageOf(e)}`)
     }
   } else console.warn(`  ! ${name} 不在 static 目录，保留原地址`)
   moved.set(url, next)
@@ -371,7 +372,7 @@ await meili
   .waitTask()
   .catch(() => {})
 for (const id of entryIds)
-  await syncSearch(id).catch((e) => console.warn(`  ! 搜索同步失败 #${id}：${(e as Error).message}`))
+  await syncSearch(id).catch((e) => console.warn(`  ! 搜索同步失败 #${id}：${messageOf(e)}`))
 await invalidate()
 log("迁移的图片", [...moved.values()].filter(Boolean).length)
 const [total] = await db.select({ n: sql<number>`count(*)::int` }).from(entries)

@@ -37,6 +37,12 @@ export const queue = new Queue<Jobs[Name], unknown, Name>("driftlog", {
   },
 })
 
+/** 按任务名收窄 job，data 随之有对应类型 */
+export const isJob = <N extends Name>(
+  job: Job<Jobs[Name], unknown, Name>,
+  name: N,
+): job is Job<Jobs[N], unknown, N> => job.name === name
+
 export const enqueue = <N extends Name>(name: N, data: Jobs[N]) => queue.add(name, data)
 
 export const translateJobId = (id: number, lang: string) => `translate-${id}-${lang}`
@@ -121,13 +127,13 @@ const handlers: { [N in Name]: (data: Jobs[N]) => Promise<unknown> } = {
   backup: () => createBackup(),
 }
 
+const run = <N extends Name>(job: Job<Jobs[N], unknown, N>) => handlers[job.name](job.data)
+
 export async function startWorker() {
-  const worker = new Worker<Jobs[Name], unknown, Name>(
-    "driftlog",
-    (job: Job<Jobs[Name], unknown, Name>) =>
-      (handlers[job.name] as (d: Jobs[Name]) => Promise<unknown>)(job.data),
-    { connection: connection(), concurrency: 4 },
-  )
+  const worker = new Worker<Jobs[Name], unknown, Name>("driftlog", run, {
+    connection: connection(),
+    concurrency: 4,
+  })
   worker.on("failed", (job, err) => log.error({ job: job?.name, id: job?.id, err }, "job failed"))
   await queue.upsertJobScheduler("orphan.scan", { pattern: "0 3 * * *" }, { name: "orphan.scan", data: {} })
   await queue.upsertJobScheduler("backup", { pattern: "0 4 * * *" }, { name: "backup", data: {} })

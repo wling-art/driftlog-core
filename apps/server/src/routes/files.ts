@@ -3,6 +3,7 @@ import { z } from "zod"
 import { count, desc, eq, isNotNull } from "drizzle-orm"
 import { fileRefs, files } from "@driftlog/db"
 import { db } from "../lib/db"
+import { messageOf } from "../lib/errors"
 import { acceptedTypes, deleteFile, publicFile, purgeOrphans, saveUpload, MAX_UPLOAD } from "../lib/files"
 import { storage } from "../lib/storage"
 import { rateLimit } from "../lib/redis"
@@ -60,7 +61,7 @@ export const fileRoutes = new Elysia({ tags: ["files"] })
           try {
             return publicFile(await saveUpload(body.file))
           } catch (e) {
-            return status(400, (e as Error).message)
+            return status(400, messageOf(e))
           }
         },
         { body: t.Object({ file: t.File({ type: acceptedTypes, maxSize: MAX_UPLOAD }) }) },

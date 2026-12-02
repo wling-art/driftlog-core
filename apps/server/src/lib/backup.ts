@@ -1,6 +1,6 @@
 import { Glob } from "bun"
 import { join } from "node:path"
-import { mkdir, readdir, rm, stat } from "node:fs/promises"
+import { mkdir } from "node:fs/promises"
 import { env } from "../env"
 import { filesDir } from "./storage"
 
@@ -10,7 +10,7 @@ const NAME = /^backup-[\w-]+\.tar\.gz$/
 
 /** pg_dump + 本地文件打成 tar.gz，只留最近 7 份 */
 export async function createBackup() {
-  await mkdir(backupDir, { recursive: true })
+  await Promise.all([mkdir(backupDir, { recursive: true }), mkdir(filesDir, { recursive: true })])
   const dump = Bun.spawn(["pg_dump", "--format=custom", "--no-owner", env.DATABASE_URL], {
     stdout: "pipe",
     stderr: "pipe",
@@ -25,23 +25,20 @@ export async function createBackup() {
   const entries: Record<string, Uint8Array> = { "db.dump": out }
   // 先读成字节再打包，见 CLAUDE.md
   // shortcut: 整个目录读进内存，文件到几 GB 时改成流式
-  if (env.STORAGE === "local" && (await stat(filesDir).catch(() => null))) {
+  if (env.STORAGE === "local")
     for await (const f of new Glob("**/*").scan({ cwd: filesDir, onlyFiles: true }))
       entries[`files/${f}`] = await Bun.file(join(filesDir, f)).bytes()
-  }
   const name = `backup-${new Date().toISOString().replace(/[:.]/g, "-")}.tar.gz`
   await Bun.Archive.write(join(backupDir, name), entries, { compress: "gzip" })
-  for (const old of (await listBackups()).slice(KEEP)) await rm(join(backupDir, old.name))
+  for (const old of (await listBackups()).slice(KEEP)) await Bun.file(join(backupDir, old.name)).delete()
   return name
 }
 
 export async function listBackups() {
-  const names = await readdir(backupDir).catch(() => [])
-  const rows = await Promise.all(
-    names
-      .filter((n) => NAME.test(n))
-      .map(async (name) => ({ name, size: (await stat(join(backupDir, name))).size })),
-  )
+  await mkdir(backupDir, { recursive: true })
+  const rows: { name: string; size: number }[] = []
+  for await (const name of new Glob("backup-*.tar.gz").scan({ cwd: backupDir }))
+    if (NAME.test(name)) rows.push({ name, size: Bun.file(join(backupDir, name)).size })
   return rows.sort((a, b) => b.name.localeCompare(a.name))
 }
 

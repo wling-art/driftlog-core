@@ -27,7 +27,7 @@ test("其他站点发来的写请求被拒", async () => {
 })
 
 test("只有邮箱注册能成为站长", async () => {
-  const before = auth.options.databaseHooks!.user!.create!.before!
+  const before = auth.options.databaseHooks.user.create.before
   const u = {
     id: "x",
     name: "x",

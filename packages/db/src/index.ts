@@ -5,7 +5,7 @@ import * as schema from "./schema"
 export * from "./schema"
 export { schema }
 
-export function createDb(url = process.env.DATABASE_URL ?? "postgres://postgres@localhost:5432/driftlog") {
+export function createDb(url = Bun.env.DATABASE_URL ?? "postgres://postgres@localhost:5432/driftlog") {
   return drizzle({ client: new SQL(url), schema })
 }
 export type Db = ReturnType<typeof createDb>
